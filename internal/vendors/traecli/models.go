@@ -28,16 +28,18 @@ const modelIDPrefix = "cli-"
 
 // StaticModels 返回当前账号可见的模型列表。
 func (a *adapter) StaticModels(ctx context.Context) ([]pluginapi.ModelInfo, error) {
-	models, err := a.probeModels(ctx)
-	if err == nil && len(models) > 0 {
-		return models, nil
-	}
+	// 显式配置的静态清单优先：不启动子进程，避免模型注册耗时导致
+	// CPA 报 "model registration ... superseded during computation" 并丢弃绑定。
 	if len(a.config.Models) > 0 {
 		out := make([]pluginapi.ModelInfo, 0, len(a.config.Models))
 		for _, id := range a.config.Models {
 			out = append(out, modelInfo(id))
 		}
 		return out, nil
+	}
+	models, err := a.probeModels(ctx)
+	if err == nil && len(models) > 0 {
+		return models, nil
 	}
 	if err != nil {
 		return nil, err

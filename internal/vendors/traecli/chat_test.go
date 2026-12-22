@@ -1,9 +1,12 @@
 package traecli
 
 import (
+	"context"
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"freetier2api-plugin/internal/core"
 )
 
 func TestBuildArgs(t *testing.T) {
@@ -111,6 +114,18 @@ func TestCredentialMatchAndParse(t *testing.T) {
 	}
 	if cred.VendorID != VendorID || cred.FileID != "traecli-cli" || cred.TokenValue() != "" {
 		t.Errorf("unexpected credential: %+v", cred)
+	}
+}
+
+func TestStaticModelsUsesConfiguredList(t *testing.T) {
+	a := newAdapter(core.Env{})
+	a.config.Models = []string{"GLM-5.4", "Auto"}
+	models, err := a.StaticModels(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(models) != 2 || models[0].ID != "cli-GLM-5.4" || models[1].ID != "cli-Auto" {
+		t.Fatalf("unexpected models: %+v", models)
 	}
 }
 
