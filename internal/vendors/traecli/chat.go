@@ -432,9 +432,7 @@ func buildArgs(cfg Config) []string {
 	if cfg.Profile != "" {
 		args = append(args, "-p", cfg.Profile)
 	}
-	if cfg.NoDaemon {
-		args = append(args, "--no-daemon")
-	}
+	// --no-daemon 只适用于交互式新会话/resume/fork，acp serve 不支持，绝不传。
 	if cfg.PermissionMode != "" {
 		args = append(args, "--permission-mode", cfg.PermissionMode)
 	}

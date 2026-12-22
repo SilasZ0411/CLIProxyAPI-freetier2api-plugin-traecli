@@ -169,7 +169,7 @@ func DefaultConfig() Config {
 		PermissionMode: DefaultPermissionMode,
 		Sandbox:        DefaultSandbox,
 		WorkDir:        workDir,
-		NoDaemon:       true,
+		NoDaemon:       false,
 		DisallowedTool: []string{"Bash", "PowerShell"},
 		Preamble:       DefaultPreamble,
 		Models:         nil,

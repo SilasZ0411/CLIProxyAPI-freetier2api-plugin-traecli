@@ -161,7 +161,7 @@ curl http://localhost:8317/v1/messages \
 | `traecli_profile` | string | 空 | 传给 `-p` 的 TRAE CLI profile |
 | `traecli_permission_mode` | string | `auto` | ACP 会话权限模式：`default` / `auto` / `bypass_permissions` |
 | `traecli_sandbox` | string | `read-only` | ACP 会话沙箱：`read-only` / `workspace-write` / `danger-full-access` |
-| `traecli_no_daemon` | bool | `true` | 启动时加 `--no-daemon`，避免拉起共享后台服务 |
+| `traecli_no_daemon` | bool | `false` | ACP 服务端不支持该参数；仅保留兼容旧配置，实际不会传给 `acp serve` |
 | `traecli_disallowed_tool` | string | `Bash,PowerShell` | 禁止 ACP 会话使用的工具（逗号分隔） |
 | `traecli_workdir` | string | 系统临时目录下 `cpa-traecli-acp` | ACP 子进程工作目录，建议指向空目录 |
 | `traecli_preamble` | string | 内置约束文本 | 每次 prompt 前附加的「只回答、不调用工具」约束；`none` 可关闭 |

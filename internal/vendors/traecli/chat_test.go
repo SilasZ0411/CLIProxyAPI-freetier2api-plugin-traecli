@@ -12,14 +12,14 @@ func TestBuildArgs(t *testing.T) {
 		Profile:        "work",
 		PermissionMode: "auto",
 		Sandbox:        "read-only",
-		NoDaemon:       true,
+		NoDaemon:       false,
 		DisallowedTool: []string{"Bash", "PowerShell"},
 		DefaultModel:   "gpt-5.1",
 	}
 	args := buildArgs(cfg)
 	joined := strings.Join(args, " ")
 	for _, want := range []string{
-		"-p work", "--no-daemon", "--permission-mode auto", "-s read-only",
+		"-p work", "--permission-mode auto", "-s read-only",
 		"--disallowed-tool Bash", "--disallowed-tool PowerShell",
 		`-c model="gpt-5.1"`, "acp serve",
 	} {
