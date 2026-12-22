@@ -705,7 +705,8 @@ func (b *bridge) handleNotification(msg rpcMessage) {
 			}
 		}
 	case "session/request_permission":
-		// 桥接不代替用户授权任何工具：一律选 reject，避免卡住会话。
+		// 配置了 MCP bridge 时，自动放行工具权限（工具由我们本地执行）；
+		// 否则一律 reject，避免代替用户授权 TRAE 自带工具。
 		var params struct {
 			Options []struct {
 				OptionID string `json:"optionId"`
@@ -713,15 +714,19 @@ func (b *bridge) handleNotification(msg rpcMessage) {
 			} `json:"options"`
 		}
 		_ = json.Unmarshal(msg.Params, &params)
-		rejectID := ""
+		allowID, rejectID := "", ""
 		for _, opt := range params.Options {
-			if strings.HasPrefix(opt.Kind, "reject") {
+			if strings.HasPrefix(opt.Kind, "allow") && allowID == "" {
+				allowID = opt.OptionID
+			}
+			if strings.HasPrefix(opt.Kind, "reject") && rejectID == "" {
 				rejectID = opt.OptionID
-				break
 			}
 		}
 		result := map[string]any{"outcome": map[string]any{"outcome": "cancelled"}}
-		if rejectID != "" {
+		if strings.TrimSpace(b.cfg.MCPBridge) != "" && allowID != "" {
+			result = map[string]any{"outcome": map[string]any{"outcome": "selected", "optionId": allowID}}
+		} else if rejectID != "" {
 			result = map[string]any{"outcome": map[string]any{"outcome": "selected", "optionId": rejectID}}
 		}
 		frame, err := json.Marshal(rpcMessage{
@@ -753,9 +758,18 @@ func (b *bridge) getSession(ctx context.Context, key string) (string, error) {
 		b.mu.Unlock()
 	}
 
+	mcpServers := []any{}
+	if bridge := strings.TrimSpace(b.cfg.MCPBridge); bridge != "" {
+		mcpServers = append(mcpServers, map[string]any{
+			"name":    "cpa_dsh_tools",
+			"command": bridge,
+			"args":    []string{},
+			"env":     []any{},
+		})
+	}
 	params := map[string]any{
 		"cwd":        b.cfg.WorkDir,
-		"mcpServers": []any{},
+		"mcpServers": mcpServers,
 	}
 	resp, err := b.request(ctx, "session/new", params)
 	if err != nil {

@@ -87,6 +87,14 @@ cd CLIProxyAPI-freetier2api-plugin
 
 编译产物输出至 `dist/freetier.<so|dylib|dll>`。
 
+如需 ACP 工具桥接，还要单独构建 MCP server：
+
+```bash
+go build -tags mcpbridge -o dist/cpa-mcp-bridge.exe ./cmd/mcpbridge
+```
+
+将 `dist/cpa-mcp-bridge.exe` 放到任意固定路径，并把绝对路径填入 `plugins.configs.freetier.traecli_mcp_bridge`。
+
 ## 使用方法
 
 ### 1. 登录控制台并添加账号
@@ -165,6 +173,7 @@ curl http://localhost:8317/v1/messages \
 | `traecli_disallowed_tool` | string | `Bash,PowerShell` | 禁止 ACP 会话使用的工具（逗号分隔） |
 | `traecli_workdir` | string | 系统临时目录下 `cpa-traecli-acp` | ACP 子进程工作目录，建议指向空目录 |
 | `traecli_preamble` | string | 空 | 默认**不注入任何提示词约束**；仅当你明确需要时才设置额外说明（`none`/`off` 也表示关闭） |
+| `traecli_mcp_bridge` | string | 空 | 本地 MCP server 可执行文件绝对路径（构建产物 `cpa-mcp-bridge.exe`）。设置后会在 ACP `session/new` 时注册，暴露 DSH 风格的 `run_code` / `pwsh` / `write` / `read_image` 工具给 TRAE CLI |
 | `traecli_models` | string | 空 | `traecli models --json` 探测失败时的兜底模型列表（逗号分隔） |
 | `traecli_default_model` | string | 空 | ACP 启动时通过 `-c model=...` 指定的初始模型 |
 | `traecli_timeout` | duration | `10m` | 单轮对话超时 |
@@ -186,7 +195,7 @@ OpenAI chat-completions。前置条件：本机已安装 TRAE CLI 并完成登�
 3. 用 `traecli-cli-<模型名>` 作为 model 调用 `/v1/chat/completions`（例如 `traecli-cli-GLM-5.4`）。`cli-` 前缀用于避免与 `glm-5.4` 等裸模型名冲突；调用 CLI 前会自动剥掉。
 4. 传入相同的 `conversation_id` 可复用同一 ACP 会话，实现多轮上下文；不传则每轮新建并关闭会话。
 
-注意：ACP 桥接不会把 Agent 的工具调用回传给客户端，因此它只适合纯聊天调用；Agent 场景请使用原生上游模型（如 `glm-5.4`）。
+注意：默认 ACP 桥接不会把 Agent 的工具调用回传给客户端。若配置了 `traecli_mcp_bridge`，插件会注册一个本地 MCP server，把 `run_code` / `pwsh` / `write` / `read_image` 暴露给 TRAE CLI；这些工具在插件侧本地执行，任务会完成，但 DSH 不会收到中间的 `tool_calls`（只收到最终答案）。
 
 安全边界：默认以 `--permission-mode auto -s read-only` 启动，并禁用 `Bash` / `PowerShell` 工具，
 工作目录指向临时空目录；Agent 的工具调用事件不会透传给客户端。需要放宽时请显式改配置。

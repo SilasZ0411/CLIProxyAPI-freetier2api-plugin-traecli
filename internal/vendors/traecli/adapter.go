@@ -53,7 +53,8 @@ func (a *adapter) Configure(_ core.Settings, raw map[string]string) {
 	sameProcess := old.Command == next.Command && old.Profile == next.Profile &&
 		old.PermissionMode == next.PermissionMode && old.Sandbox == next.Sandbox &&
 		old.WorkDir == next.WorkDir && old.NoDaemon == next.NoDaemon &&
-		old.DefaultModel == next.DefaultModel && equalStringSlice(old.DisallowedTool, next.DisallowedTool)
+		old.DefaultModel == next.DefaultModel && old.MCPBridge == next.MCPBridge &&
+		equalStringSlice(old.DisallowedTool, next.DisallowedTool)
 	a.config = next
 	currentBridge := a.bridge
 	if !sameProcess {
@@ -155,6 +156,7 @@ type Config struct {
 	Preamble       string
 	Models         []string
 	DefaultModel   string
+	MCPBridge      string
 	Timeout        time.Duration
 	SessionTTL     time.Duration
 }
@@ -214,6 +216,9 @@ func (c *Config) Configure(raw map[string]string) {
 	}
 	if value := get("traecli_default_model"); value != "" {
 		cfg.DefaultModel = value
+	}
+	if value := get("traecli_mcp_bridge"); value != "" {
+		cfg.MCPBridge = value
 	}
 	if value := get("traecli_timeout"); value != "" {
 		if timeout, err := time.ParseDuration(value); err == nil && timeout > 0 {
