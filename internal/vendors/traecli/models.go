@@ -21,6 +21,11 @@ import (
 
 const modelProbeTimeout = 15 * time.Second
 
+// modelIDPrefix 给 traecli 暴露的模型加唯一前缀，避免裸名（如 glm-5.4）
+// 与其它渠道的同名模型路由冲突——ACP 桥接不支持把工具调用回传给客户端，
+// 绝不能抢占 Agent 正在使用的裸模型名。发给 CLI 前会剥掉这个前缀。
+const modelIDPrefix = "cli-"
+
 // StaticModels 返回当前账号可见的模型列表。
 func (a *adapter) StaticModels(ctx context.Context) ([]pluginapi.ModelInfo, error) {
 	models, err := a.probeModels(ctx)
@@ -114,7 +119,7 @@ func parseModelsJSON(raw []byte) ([]pluginapi.ModelInfo, error) {
 		seen[id] = true
 		info := modelInfo(id)
 		if display != "" {
-			info.DisplayName = display
+			info.DisplayName = modelIDPrefix + display
 		}
 		out = append(out, info)
 	}
@@ -122,14 +127,15 @@ func parseModelsJSON(raw []byte) ([]pluginapi.ModelInfo, error) {
 }
 
 func modelInfo(id string) pluginapi.ModelInfo {
+	exposed := modelIDPrefix + id
 	return pluginapi.ModelInfo{
-		ID:          id,
+		ID:          exposed,
 		Object:      "model",
-		Name:        id,
-		DisplayName: id,
+		Name:        exposed,
+		DisplayName: exposed,
 		OwnedBy:     VendorID,
 		Type:        "chat",
-		Description: "由本机 TRAE CLI（ACP）提供",
+		Description: "由本机 TRAE CLI（ACP）提供（工具调用不走此通道）",
 	}
 }
 

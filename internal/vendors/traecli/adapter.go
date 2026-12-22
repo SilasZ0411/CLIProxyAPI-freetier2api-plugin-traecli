@@ -135,14 +135,12 @@ const (
 	DefaultTimeout        = 10 * time.Minute
 	DefaultSessionTTL     = 30 * time.Minute
 
-	// defaultPreamble 让 Agent 以「纯聊天模型」的方式工作。
+	// DefaultPreamble 默认为空：绝不能替调用方注入「不要调用工具」之类的约束。
 	//
-	// ACP 的 session/prompt 会触发完整 Agent 回合（可能跑工具、改文件），
-	// 而 CPA 的调用方期待的是一次模型补全，因此默认加这段约束。
-	// 用户可用 traecli_preamble="" 关掉。
-	DefaultPreamble = "你是一个通过 API 被调用的聊天模型。" +
-		"只回答下面用户的问题，不要调用任何工具、不要读写文件、不要执行命令、不要修改工作区。" +
-		"直接给出最终答案。"
+	// ACP 的 session/prompt 会触发完整 Agent 回合；是否允许工具由 CLI 的
+	// 权限/沙箱配置决定（默认 auto + read-only + 禁用 Bash/PowerShell），
+	// 而不是由插件在提示词里替用户决定。需要额外约束时可用 traecli_preamble 显式配置。
+	DefaultPreamble = ""
 )
 
 // Config 是 ACP 桥接的运行期配置（只读快照）。

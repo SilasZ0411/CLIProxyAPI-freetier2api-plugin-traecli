@@ -72,8 +72,8 @@ func TestParseModelsJSON(t *testing.T) {
 		raw  string
 		want []string
 	}{
-		{"array of strings", `["gpt-5.1","glm-5.2"]`, []string{"gpt-5.1", "glm-5.2"}},
-		{"object models", `{"models":[{"id":"gpt-5.1","name":"GPT"},{"model":"glm-5.2"}]}`, []string{"gpt-5.1", "glm-5.2"}},
+		{"array of strings", `["gpt-5.1","glm-5.2"]`, []string{"cli-gpt-5.1", "cli-glm-5.2"}},
+		{"object models", `{"models":[{"id":"gpt-5.1","name":"GPT"},{"model":"glm-5.2"}]}`, []string{"cli-gpt-5.1", "cli-glm-5.2"}},
 		{"empty", `{"models":[]}`, nil},
 	}
 	for _, tc := range cases {
@@ -111,6 +111,19 @@ func TestCredentialMatchAndParse(t *testing.T) {
 	}
 	if cred.VendorID != VendorID || cred.FileID != "traecli-cli" || cred.TokenValue() != "" {
 		t.Errorf("unexpected credential: %+v", cred)
+	}
+}
+
+func TestNoDefaultPreambleAndUniqueModelPrefix(t *testing.T) {
+	if DefaultPreamble != "" {
+		t.Fatalf("DefaultPreamble = %q, want empty (must not inject no-tool instructions)", DefaultPreamble)
+	}
+	info := modelInfo("GLM-5.4")
+	if info.ID != "cli-GLM-5.4" {
+		t.Errorf("model ID = %q, want cli-GLM-5.4", info.ID)
+	}
+	if got := strings.TrimPrefix(info.ID, modelIDPrefix); got != "GLM-5.4" {
+		t.Errorf("strip prefix = %q, want GLM-5.4", got)
 	}
 }
 

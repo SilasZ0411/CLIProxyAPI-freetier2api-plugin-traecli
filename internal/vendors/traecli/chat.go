@@ -167,6 +167,8 @@ func (a *adapter) execute(ctx context.Context, br *bridge, req *core.ExecuteRequ
 	if err != nil {
 		return nil, err
 	}
+	// 对外暴露的模型带 cli- 唯一前缀；发给 TRAE CLI 前必须剥掉。
+	model = strings.TrimPrefix(model, modelIDPrefix)
 	sessionID, err := br.getSession(ctx, convKey)
 	if err != nil {
 		return nil, err

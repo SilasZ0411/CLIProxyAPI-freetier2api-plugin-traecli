@@ -164,7 +164,7 @@ curl http://localhost:8317/v1/messages \
 | `traecli_no_daemon` | bool | `false` | ACP 服务端不支持该参数；仅保留兼容旧配置，实际不会传给 `acp serve` |
 | `traecli_disallowed_tool` | string | `Bash,PowerShell` | 禁止 ACP 会话使用的工具（逗号分隔） |
 | `traecli_workdir` | string | 系统临时目录下 `cpa-traecli-acp` | ACP 子进程工作目录，建议指向空目录 |
-| `traecli_preamble` | string | 内置约束文本 | 每次 prompt 前附加的「只回答、不调用工具」约束；`none` 可关闭 |
+| `traecli_preamble` | string | 空 | 默认**不注入任何提示词约束**；仅当你明确需要时才设置额外说明（`none`/`off` 也表示关闭） |
 | `traecli_models` | string | 空 | `traecli models --json` 探测失败时的兜底模型列表（逗号分隔） |
 | `traecli_default_model` | string | 空 | ACP 启动时通过 `-c model=...` 指定的初始模型 |
 | `traecli_timeout` | duration | `10m` | 单轮对话超时 |
@@ -183,8 +183,10 @@ OpenAI chat-completions。前置条件：本机已安装 TRAE CLI 并完成登�
 1. 在插件控制台点「添加账号」→ 选择 **TRAE CLI（本地 ACP）**，确认即可生成虚拟凭证
    `traecli-cli.json`（文件里不含任何 token）。
 2. 调用 `GET /v1/models` 获取模型列表；清单来自 `traecli models --json`，未登录时如实为空。
-3. 用 `traecli-<模型名>` 作为 model 调用 `/v1/chat/completions`。
+3. 用 `traecli-cli-<模型名>` 作为 model 调用 `/v1/chat/completions`（例如 `traecli-cli-GLM-5.4`）。`cli-` 前缀用于避免与 `glm-5.4` 等裸模型名冲突；调用 CLI 前会自动剥掉。
 4. 传入相同的 `conversation_id` 可复用同一 ACP 会话，实现多轮上下文；不传则每轮新建并关闭会话。
+
+注意：ACP 桥接不会把 Agent 的工具调用回传给客户端，因此它只适合纯聊天调用；Agent 场景请使用原生上游模型（如 `glm-5.4`）。
 
 安全边界：默认以 `--permission-mode auto -s read-only` 启动，并禁用 `Bash` / `PowerShell` 工具，
 工作目录指向临时空目录；Agent 的工具调用事件不会透传给客户端。需要放宽时请显式改配置。
