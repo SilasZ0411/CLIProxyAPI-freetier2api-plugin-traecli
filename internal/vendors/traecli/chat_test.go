@@ -142,6 +142,21 @@ func TestNoDefaultPreambleAndUniqueModelPrefix(t *testing.T) {
 	}
 }
 
+func TestParseTraeUsageResult(t *testing.T) {
+	u := parseTraeUsageResult(map[string]any{
+		"inputTokens":   float64(22158),
+		"outputTokens":  float64(29),
+		"totalTokens":   float64(22187),
+		"thoughtTokens": float64(14),
+	})
+	if u == nil {
+		t.Fatal("usage must not be nil")
+	}
+	if u["prompt_tokens"] != int64(22158) || u["completion_tokens"] != int64(29) || u["total_tokens"] != int64(22187) {
+		t.Fatalf("unexpected usage: %+v", u)
+	}
+}
+
 func TestParseTraeUsage(t *testing.T) {
 	meta := map[string]any{
 		"_trae/tokenUsage": map[string]any{

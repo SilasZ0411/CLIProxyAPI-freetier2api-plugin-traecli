@@ -7,7 +7,9 @@ package traecli
 //   - ACP 的 session/prompt 触发一轮 Agent 执行，不暴露裸模型采样参数；
 //   - system/developer 指令与历史消息内联进提示文本；
 //   - Agent 的工具调用事件不下发给客户端，只取 agent_message_chunk 作为答案；
-//   - token usage 优先取 session/prompt 结果里的 _trae/tokenUsage，其次取 usage_update。
+//   - token usage 取 session/prompt.result.usage（inputTokens / outputTokens / totalTokens）；
+//     旧版 _meta._trae/tokenUsage 仅作兼容回退。usage_update 的 used/size 是
+//     context 用量与窗口大小，不是 prompt/completion token，不能用。
 
 import (
 	"bufio"
@@ -231,13 +233,9 @@ func (a *adapter) execute(ctx context.Context, br *bridge, req *core.ExecuteRequ
 				return emit(chatChunk(model, delta, nil, nil))
 			}
 		case "usage_update":
-			if evt.Used > 0 || evt.Size > 0 {
-				usage = map[string]any{
-					"prompt_tokens":     evt.Size,
-					"completion_tokens": evt.Used,
-					"total_tokens":      evt.Size + evt.Used,
-				}
-			}
+			// ACP 的 used/size 是「本轮已用 context / 窗口大小」，不是
+			// prompt/completion token，不能用它构造 OpenAI usage。
+			_ = evt
 		}
 		return nil
 	}
@@ -246,7 +244,9 @@ func (a *adapter) execute(ctx context.Context, br *bridge, req *core.ExecuteRequ
 	if err != nil {
 		return nil, err
 	}
-	if result.Meta != nil {
+	if parsed := parseTraeUsageResult(result.Usage); parsed != nil {
+		usage = parsed
+	} else if result.Meta != nil {
 		if parsed := parseTraeUsage(result.Meta); parsed != nil {
 			usage = parsed
 		}
@@ -318,7 +318,33 @@ func chatChunk(model string, delta map[string]any, finish any, usage map[string]
 	return chunk
 }
 
-// parseTraeUsage 解析 session/prompt.result._meta._trae/tokenUsage 的友好口径。
+// parseTraeUsageResult 解析 session/prompt.result.usage（TRAE CLI 0.225 的口径）。
+func parseTraeUsageResult(result map[string]any) map[string]any {
+	if len(result) == 0 {
+		return nil
+	}
+	input := asInt(result, "inputTokens", "input_tokens", "promptTokens", "prompt_tokens")
+	output := asInt(result, "outputTokens", "output_tokens", "completionTokens", "completion_tokens")
+	total := asInt(result, "totalTokens", "total_tokens")
+	thought := asInt(result, "thoughtTokens", "thought_tokens")
+	if input == 0 && output == 0 && total == 0 {
+		return nil
+	}
+	if total == 0 {
+		total = input + output
+	}
+	usage := map[string]any{
+		"prompt_tokens":     input,
+		"completion_tokens": output,
+		"total_tokens":      total,
+	}
+	if thought > 0 {
+		usage["completion_tokens_details"] = map[string]any{"reasoning_tokens": thought}
+	}
+	return usage
+}
+
+// parseTraeUsage 解析旧版 session/prompt.result._meta._trae/tokenUsage 的兼容口径。
 func parseTraeUsage(meta map[string]any) map[string]any {
 	trae, ok := meta["_trae/tokenUsage"].(map[string]any)
 	if !ok {
@@ -395,6 +421,7 @@ type updateEvent struct {
 
 type promptResult struct {
 	StopReason string         `json:"stopReason"`
+	Usage      map[string]any `json:"usage"`
 	Meta       map[string]any `json:"_meta"`
 }
 
