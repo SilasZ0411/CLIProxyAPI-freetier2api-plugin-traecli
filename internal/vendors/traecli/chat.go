@@ -242,6 +242,10 @@ func (a *adapter) execute(ctx context.Context, br *bridge, req *core.ExecuteRequ
 
 	result, err := br.prompt(callCtx, sessionID, model, text, onUpdate)
 	if err != nil {
+		if errors.Is(err, context.DeadlineExceeded) || strings.Contains(err.Error(), "context deadline exceeded") {
+			// 超时后 ACP 子进程/会话很可能还卡在旧回合，重置进程避免污染后续请求。
+			br.reset(err)
+		}
 		return nil, err
 	}
 	if parsed := parseTraeUsageResult(result.Usage); parsed != nil {

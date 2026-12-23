@@ -176,7 +176,7 @@ curl http://localhost:8317/v1/messages \
 | `traecli_mcp_bridge` | string | 空 | 本地 MCP server 可执行文件绝对路径（构建产物 `cpa-mcp-bridge.exe`）。设置后会在 ACP `session/new` 时注册，暴露 DSH 风格的 `run_code` / `pwsh` / `write` / `read_image` 工具给 TRAE CLI |
 | `traecli_models` | string | 空 | `traecli models --json` 探测失败时的兜底模型列表（逗号分隔） |
 | `traecli_default_model` | string | 空 | ACP 启动时通过 `-c model=...` 指定的初始模型 |
-| `traecli_timeout` | duration | `10m` | 单轮对话超时 |
+| `traecli_timeout` | duration | `30m` | 单轮对话超时；超时会重置 ACP 子进程，避免卡住的会话污染后续请求 |
 | `traecli_session_ttl` | duration | `30m` | 按 `conversation_id` 复用 ACP 会话的时长 |
 | `host_log_level` | string | `info` | 镜像到宿主日志的最低级别：`debug` / `info` / `error` |
 

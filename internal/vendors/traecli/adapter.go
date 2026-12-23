@@ -133,7 +133,7 @@ const (
 	DefaultCommand        = "traecli"
 	DefaultPermissionMode = "auto"
 	DefaultSandbox        = "read-only"
-	DefaultTimeout        = 10 * time.Minute
+	DefaultTimeout        = 30 * time.Minute
 	DefaultSessionTTL     = 30 * time.Minute
 
 	// DefaultPreamble 默认为空：绝不能替调用方注入「不要调用工具」之类的约束。
