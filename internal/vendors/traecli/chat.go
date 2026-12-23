@@ -722,6 +722,10 @@ func (b *bridge) handleNotification(msg rpcMessage) {
 			Used: params.Update.Used,
 			Size: params.Update.Size,
 		}
+		// 记录工具/权限/计划等非正文事件，便于定位 ACP 卡住的位置。
+		if event.Kind != "agent_message_chunk" && event.Kind != "agent_thought_chunk" {
+			logger.Debug("ACP event %s: %s", event.Kind, core.Truncate(string(msg.Params), 1200))
+		}
 		if event.Kind == "" || event.Text == "" {
 			return
 		}
@@ -744,6 +748,7 @@ func (b *bridge) handleNotification(msg rpcMessage) {
 				Kind     string `json:"kind"`
 			} `json:"options"`
 		}
+		logger.Debug("ACP request_permission: %s", core.Truncate(string(msg.Params), 1200))
 		_ = json.Unmarshal(msg.Params, &params)
 		allowID, rejectID := "", ""
 		for _, opt := range params.Options {
@@ -847,6 +852,7 @@ func (b *bridge) prompt(ctx context.Context, sessionID, model, text string, onUp
 		b.mu.Unlock()
 	}()
 
+	logger.Debug("ACP session/prompt start session=%s model=%s prompt_bytes=%d", sessionID, model, len(text))
 	respCh := make(chan rpcMessage, 1)
 	errCh := make(chan error, 1)
 	go func() {
@@ -880,12 +886,14 @@ func (b *bridge) prompt(ctx context.Context, sessionID, model, text string, onUp
 			var parsed promptResult
 			_ = json.Unmarshal(resp.Result, &parsed)
 			result = parsed
+			logger.Debug("ACP session/prompt done session=%s stop=%s usage=%s", sessionID, parsed.StopReason, core.Truncate(string(resp.Result), 800))
 			done = true
 		case sendErr := <-errCh:
 			// 即使 prompt 发送失败，也先排空已到达的更新再返回。
 			err = friendlyACPError(sendErr)
 			done = true
 		case <-ctx.Done():
+			logger.Debug("ACP session/prompt timeout/cancel session=%s err=%v", sessionID, ctx.Err())
 			_ = b.notify("session/cancel", map[string]any{"sessionId": sessionID})
 			return result, ctx.Err()
 		}

@@ -170,7 +170,7 @@ curl http://localhost:8317/v1/messages \
 | `traecli_permission_mode` | string | `auto` | ACP 会话权限模式：`default` / `auto` / `bypass_permissions` |
 | `traecli_sandbox` | string | `read-only` | ACP 会话沙箱：`read-only` / `workspace-write` / `danger-full-access` |
 | `traecli_no_daemon` | bool | `false` | ACP 服务端不支持该参数；仅保留兼容旧配置，实际不会传给 `acp serve` |
-| `traecli_disallowed_tool` | string | `Bash,PowerShell` | 禁止 ACP 会话使用的工具（逗号分隔） |
+| `traecli_disallowed_tool` | string | `Bash,PowerShell,Read,Write,Edit,Glob,Grep` | 禁止 ACP 会话使用的 TRAE 内置工具（逗号分隔）；工具能力统一由 `traecli_mcp_bridge` 提供 |
 | `traecli_workdir` | string | 系统临时目录下 `cpa-traecli-acp` | ACP 子进程工作目录，建议指向空目录 |
 | `traecli_preamble` | string | 空 | 默认**不注入任何提示词约束**；仅当你明确需要时才设置额外说明（`none`/`off` 也表示关闭） |
 | `traecli_mcp_bridge` | string | 空 | 本地 MCP server 可执行文件绝对路径（构建产物 `cpa-mcp-bridge.exe`）。设置后会在 ACP `session/new` 时注册，暴露 DSH 风格的 `run_code` / `pwsh` / `write` / `read_image` 工具给 TRAE CLI |

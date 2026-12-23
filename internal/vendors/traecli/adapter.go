@@ -170,7 +170,9 @@ func DefaultConfig() Config {
 		Sandbox:        DefaultSandbox,
 		WorkDir:        workDir,
 		NoDaemon:       false,
-		DisallowedTool: []string{"Bash", "PowerShell"},
+		// 禁用 TRAE 自带探索/执行工具，避免 Agent 在大 prompt 下自行扫描工作区
+		// 导致回合过长；工具能力统一由 traecli_mcp_bridge 提供。
+		DisallowedTool: []string{"Bash", "PowerShell", "Read", "Write", "Edit", "Glob", "Grep"},
 		Preamble:       DefaultPreamble,
 		Models:         nil,
 		Timeout:        DefaultTimeout,
